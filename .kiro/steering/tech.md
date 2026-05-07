@@ -47,5 +47,15 @@ TypeScript strict mode is mandatory. All functions must have explicit return typ
 - **Vitest** over Jest: faster HMR-aware test runner that matches the Vite ecosystem
 - **No secrets in code**: all environment variables via `process.env`, managed in Vercel dashboard
 
+
+## Database Schema
+- Supabase project: shared instance
+- Schema: `taskmanager` (never use `public` schema)
+- All tables must be created under the `taskmanager` schema
+- All queries must explicitly reference `taskmanager` schema
+- Row Level Security (RLS) must be enabled on all tables
+- Never create tables in the `public` schema
+
 ---
+
 _Document standards and patterns, not every dependency_

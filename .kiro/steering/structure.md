@@ -58,5 +58,14 @@ import { helper } from './helper'
 - API routes are the only place database queries should originate from the client perspective
 - Tests live next to source files, not in a separate `__tests__` directory
 
+
+## Supabase Conventions
+- Schema name: `taskmanager`
+- All migrations go in: `/supabase/migrations/`
+- All types generated from Supabase go in: `/lib/database.types.ts`
+- Client always initialized in: `/lib/supabase.ts`
+- Always use: `supabase.schema('taskmanager').from('table_name')`
+- Never use: `supabase.from('table_name')` without schema prefix
+
 ---
 _Document patterns, not file trees. New files following patterns shouldn't require updates_
