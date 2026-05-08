@@ -72,7 +72,7 @@
 - [ ] 4. (P) Core — Auth-aware API routes
   - _Depends: 2.1, 2.2_
 
-- [ ] 4.1 (P) Implement GET /api/users route
+- [x] 4.1 (P) Implement GET /api/users route
   - Create `app/api/users/route.ts` with a `GET` handler
   - Verify caller authentication via `(await createServerClient()).auth.getUser()`; return `{ error: 'Unauthorized' }` with status 401 if no user — this 401 is independent of middleware, which only protects page routes
   - Use `createAdminClient().auth.admin.listUsers({ page: 1, perPage: 1000 })` to list all registered users; return 500 on error
