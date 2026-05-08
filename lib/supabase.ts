@@ -1,17 +1,9 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+// Re-export createAdminClient for new code that prefers the factory function.
+export { createAdminClient } from './supabase/admin';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+// Backward-compatible singleton: existing Sprint 1 API routes import
+// `{ supabase }` from '@/lib/supabase' — keep this export untouched.
+import { createAdminClient } from './supabase/admin';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
-if (!supabaseUrl) {
-  throw new Error('Missing environment variable: NEXT_PUBLIC_SUPABASE_URL');
-}
-
-if (!supabaseServiceRoleKey) {
-  throw new Error('Missing environment variable: SUPABASE_SERVICE_ROLE_KEY');
-}
-
-export const supabase: SupabaseClient = createClient(
-  supabaseUrl,
-  supabaseServiceRoleKey,
-);
+export const supabase: SupabaseClient = createAdminClient();
