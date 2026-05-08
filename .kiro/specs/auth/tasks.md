@@ -82,7 +82,7 @@
   - _Requirements: 6.1, 7.1_
   - _Boundary: API users route_
 
-- [ ] 4.2 (P) Update GET /api/tasks and POST /api/tasks for authentication
+- [x] 4.2 (P) Update GET /api/tasks and POST /api/tasks for authentication
   - Update `app/api/tasks/route.ts` to use `createServerClient()` instead of the admin client for all queries, enabling RLS enforcement
   - Both handlers: call `getUser()` and return 401 if no session — API routes enforce 401 independently from middleware page redirects
   - `GET /api/tasks`: remove any explicit user filtering; RLS SELECT policy automatically returns only visible tasks
