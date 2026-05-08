@@ -106,7 +106,7 @@
 
 - [ ] 5. Core — Task component auth extensions
 
-- [ ] 5.1 (P) Extend CreateTaskForm with optional assignee dropdown
+- [x] 5.1 (P) Extend CreateTaskForm with optional assignee dropdown
   - Add `users: User[]` prop to `CreateTaskForm`; render an optional `<select>` with a default "Unassigned" option and one `<option>` per user (value = user UUID)
   - Include `assigned_to` in the POST body when a user is selected; omit it when "Unassigned" is selected
   - Update `components/CreateTaskForm.test.tsx`: renders assignee dropdown when `users` is non-empty; includes `assigned_to` in POST body when a user is selected; omits `assigned_to` when Unassigned is selected; existing validation and submission tests continue to pass

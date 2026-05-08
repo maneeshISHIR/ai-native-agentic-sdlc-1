@@ -1,7 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, test, expect, vi, afterEach } from 'vitest'
+import type { User } from '@/lib/database.types'
 import { CreateTaskForm } from './CreateTaskForm'
+
+const mockUsers: User[] = [
+  { id: 'user-uuid-1', email: 'alice@example.com' },
+  { id: 'user-uuid-2', email: 'bob@example.com' },
+]
 
 describe('CreateTaskForm', () => {
   afterEach(() => {
@@ -10,18 +16,39 @@ describe('CreateTaskForm', () => {
 
   describe('rendering', () => {
     test('renders title input', () => {
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
       expect(screen.getByLabelText(/title/i)).toBeInTheDocument()
     })
 
     test('renders description input', () => {
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
       expect(screen.getByLabelText(/description/i)).toBeInTheDocument()
     })
 
     test('renders submit button', () => {
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
       expect(screen.getByRole('button', { name: /create task/i })).toBeInTheDocument()
+    })
+
+    test('does not render assignee dropdown when users is empty', () => {
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
+      expect(screen.queryByLabelText(/assignee/i)).not.toBeInTheDocument()
+    })
+
+    test('renders assignee dropdown when users is non-empty', () => {
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={mockUsers} />)
+      expect(screen.getByLabelText(/assignee/i)).toBeInTheDocument()
+    })
+
+    test('renders "Unassigned" as the default option in the assignee dropdown', () => {
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={mockUsers} />)
+      expect(screen.getByRole('option', { name: /unassigned/i })).toBeInTheDocument()
+    })
+
+    test('renders one option per user in the assignee dropdown', () => {
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={mockUsers} />)
+      expect(screen.getByRole('option', { name: 'alice@example.com' })).toBeInTheDocument()
+      expect(screen.getByRole('option', { name: 'bob@example.com' })).toBeInTheDocument()
     })
   })
 
@@ -29,7 +56,7 @@ describe('CreateTaskForm', () => {
     test('shows validation error when title is empty and fetch is not called', async () => {
       const fetchSpy = vi.spyOn(global, 'fetch')
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.click(screen.getByRole('button', { name: /create task/i }))
 
@@ -40,7 +67,7 @@ describe('CreateTaskForm', () => {
     test('shows validation error when title is whitespace-only and fetch is not called', async () => {
       const fetchSpy = vi.spyOn(global, 'fetch')
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), '   ')
       await user.click(screen.getByRole('button', { name: /create task/i }))
@@ -51,7 +78,7 @@ describe('CreateTaskForm', () => {
 
     test('validation error contains descriptive text', async () => {
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.click(screen.getByRole('button', { name: /create task/i }))
 
@@ -75,7 +102,7 @@ describe('CreateTaskForm', () => {
       )
 
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), 'New Task')
       await user.type(screen.getByLabelText(/description/i), 'A description')
@@ -103,7 +130,7 @@ describe('CreateTaskForm', () => {
 
       const onTaskCreated = vi.fn()
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={onTaskCreated} />)
+      render(<CreateTaskForm onTaskCreated={onTaskCreated} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), 'New Task')
       await user.click(screen.getByRole('button', { name: /create task/i }))
@@ -128,7 +155,7 @@ describe('CreateTaskForm', () => {
       )
 
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), 'My Task')
       await user.type(screen.getByLabelText(/description/i), 'My description')
@@ -161,7 +188,7 @@ describe('CreateTaskForm', () => {
       )
 
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), 'My Task')
       await user.click(screen.getByRole('button', { name: /create task/i }))
@@ -175,6 +202,94 @@ describe('CreateTaskForm', () => {
         )
       })
     })
+
+    test('includes assigned_to in POST body when a user is selected', async () => {
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'new-task-id',
+            title: 'My Task',
+            description: null,
+            status: 'todo',
+            created_at: '2026-01-01T00:00:00Z',
+          }),
+          { status: 201 }
+        )
+      )
+
+      const user = userEvent.setup()
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={mockUsers} />)
+
+      await user.type(screen.getByLabelText(/title/i), 'My Task')
+      await user.selectOptions(screen.getByLabelText(/assignee/i), 'user-uuid-1')
+      await user.click(screen.getByRole('button', { name: /create task/i }))
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith(
+          '/api/tasks',
+          expect.objectContaining({
+            body: JSON.stringify({ title: 'My Task', assigned_to: 'user-uuid-1' }),
+          })
+        )
+      })
+    })
+
+    test('omits assigned_to from POST body when Unassigned is selected', async () => {
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'new-task-id',
+            title: 'My Task',
+            description: null,
+            status: 'todo',
+            created_at: '2026-01-01T00:00:00Z',
+          }),
+          { status: 201 }
+        )
+      )
+
+      const user = userEvent.setup()
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={mockUsers} />)
+
+      await user.type(screen.getByLabelText(/title/i), 'My Task')
+      // Assignee select defaults to "Unassigned" — no explicit selection needed
+      await user.click(screen.getByRole('button', { name: /create task/i }))
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith(
+          '/api/tasks',
+          expect.objectContaining({
+            body: JSON.stringify({ title: 'My Task' }),
+          })
+        )
+      })
+    })
+
+    test('resets assignee select to Unassigned after successful POST', async () => {
+      vi.spyOn(global, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'new-task-id',
+            title: 'My Task',
+            description: null,
+            status: 'todo',
+            created_at: '2026-01-01T00:00:00Z',
+          }),
+          { status: 201 }
+        )
+      )
+
+      const user = userEvent.setup()
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={mockUsers} />)
+
+      await user.type(screen.getByLabelText(/title/i), 'My Task')
+      await user.selectOptions(screen.getByLabelText(/assignee/i), 'user-uuid-1')
+      await user.click(screen.getByRole('button', { name: /create task/i }))
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(/assignee/i)).toHaveValue('')
+      })
+    })
   })
 
   describe('server error handling', () => {
@@ -184,7 +299,7 @@ describe('CreateTaskForm', () => {
       )
 
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), 'My Task')
       await user.type(screen.getByLabelText(/description/i), 'My description')
@@ -201,7 +316,7 @@ describe('CreateTaskForm', () => {
       )
 
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), 'My Task')
       await user.type(screen.getByLabelText(/description/i), 'My description')
@@ -219,7 +334,7 @@ describe('CreateTaskForm', () => {
       )
 
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), 'My Task')
       await user.type(screen.getByLabelText(/description/i), 'My description')
@@ -238,7 +353,7 @@ describe('CreateTaskForm', () => {
 
       const onTaskCreated = vi.fn()
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={onTaskCreated} />)
+      render(<CreateTaskForm onTaskCreated={onTaskCreated} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), 'My Task')
       await user.click(screen.getByRole('button', { name: /create task/i }))
@@ -253,7 +368,7 @@ describe('CreateTaskForm', () => {
       vi.spyOn(global, 'fetch').mockRejectedValueOnce(new Error('Network error'))
 
       const user = userEvent.setup()
-      render(<CreateTaskForm onTaskCreated={vi.fn()} />)
+      render(<CreateTaskForm onTaskCreated={vi.fn()} users={[]} />)
 
       await user.type(screen.getByLabelText(/title/i), 'My Task')
       await user.click(screen.getByRole('button', { name: /create task/i }))

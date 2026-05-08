@@ -1,23 +1,26 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import type { CreateTaskRequest } from '@/lib/database.types'
+import type { CreateTaskRequest, User } from '@/lib/database.types'
 
 interface CreateTaskFormProps {
   onTaskCreated: () => void
+  users?: User[]
 }
 
 interface FormState {
   title: string
   description: string
+  assignedTo: string
   submitting: boolean
   error: string | null
 }
 
-export function CreateTaskForm({ onTaskCreated }: CreateTaskFormProps): JSX.Element {
+export function CreateTaskForm({ onTaskCreated, users = [] }: CreateTaskFormProps): JSX.Element {
   const [state, setState] = useState<FormState>({
     title: '',
     description: '',
+    assignedTo: '',
     submitting: false,
     error: null,
   })
@@ -35,6 +38,7 @@ export function CreateTaskForm({ onTaskCreated }: CreateTaskFormProps): JSX.Elem
     const body: CreateTaskRequest = {
       title: state.title,
       ...(state.description ? { description: state.description } : {}),
+      ...(state.assignedTo ? { assigned_to: state.assignedTo } : {}),
     }
 
     try {
@@ -45,7 +49,7 @@ export function CreateTaskForm({ onTaskCreated }: CreateTaskFormProps): JSX.Elem
       })
 
       if (response.status === 201) {
-        setState({ title: '', description: '', submitting: false, error: null })
+        setState({ title: '', description: '', assignedTo: '', submitting: false, error: null })
         onTaskCreated()
       } else {
         setState((prev) => ({
@@ -84,6 +88,24 @@ export function CreateTaskForm({ onTaskCreated }: CreateTaskFormProps): JSX.Elem
           disabled={state.submitting}
         />
       </div>
+      {users.length > 0 && (
+        <div>
+          <label htmlFor="task-assignee">Assignee</label>
+          <select
+            id="task-assignee"
+            value={state.assignedTo}
+            onChange={(e) => setState((prev) => ({ ...prev, assignedTo: e.target.value }))}
+            disabled={state.submitting}
+          >
+            <option value="">Unassigned</option>
+            {users.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.email}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {state.error !== null && (
         <div role="alert">{state.error}</div>
       )}
