@@ -3,7 +3,7 @@
 ## Stack
 - Frontend: Next.js 14 (App Router, TypeScript)
 - Backend: Next.js API Routes (TypeScript)
-- Database: Supabase (PostgreSQL)
+- Database: Supabase (PostgreSQL) — schema: `taskmanager`
 - Styling: Tailwind CSS
 - Testing: Vitest + React Testing Library
 - Package manager: npm
@@ -24,10 +24,25 @@
 - /app — Next.js pages and layouts
 - /components — Reusable UI components
 - /lib — Shared utilities and Supabase client
-- /api — API route handlers
+- /supabase/migrations — all database migrations
+
+## Database Rules
+- Always use schema: `taskmanager` — never use `public`
+- All queries must explicitly reference `taskmanager` schema
+- Row Level Security (RLS) must be enabled on all tables
+- Migrations live in `/supabase/migrations/`
+
+## Supabase Workflow
+- Local development: `npx supabase start` — starts local Supabase instance
+- Migrations: `npx supabase migration new <name>` — creates new migration file
+- Apply migrations locally: `npx supabase db reset`
+- Push to production: `npx supabase db push`
+- Generate TypeScript types: `npx supabase gen types typescript --linked > lib/database.types.ts`
+- Always run `supabase gen types` after every migration so types stay in sync
+- Link project (run once): `npx supabase link --project-ref xmwoirydqtovevnbvgwf`
 
 ## Git Rules
-- Branch per feature: feature/<ticket-id>-<short-name>
+- Branch per feature: feature/<linear-ticket-id>-<short-name>
 - Commit messages must reference the Linear ticket ID (e.g. ENG-12)
 - Never commit directly to main
 
@@ -40,43 +55,66 @@
 
 ---
 
-# Spec-Driven Development (cc-sdd / Kiro Skills)
+# Agentic SDLC — Linear-Driven Workflow
 
-## Key Paths
-- Steering: `.kiro/steering/` — project-wide persistent rules
-- Specs: `.kiro/specs/` — per-feature specifications
-- Skills: `.claude/skills/kiro-*/SKILL.md`
+## The Golden Rule
+**Linear is the source of truth. Tickets drive the work — not the other way around.**
 
-## Steering vs Specs
-- **Steering** — project-wide rules, tech decisions, patterns (set once, updated rarely)
-- **Specs** — per-feature requirements, design, tasks (created per feature)
+## Linear Project
+- Project name: `ai-enabled-sdlc`
+- Every spec task becomes a Linear ticket BEFORE implementation begins
+- Agent picks up tickets from Linear, marks In Progress, implements, marks Done
 
-## Workflow (in order)
+## Full Workflow (per sprint)
 
 ### Phase 0 — Steering (run once at project start)
 - `/kiro-steering` — generates product.md, tech.md, structure.md
-- `/kiro-steering-custom` — add custom steering docs if needed
 
-### Phase 1 — Discovery + Spec (per feature)
-- `/kiro-discovery "idea"` — always start here, routes to correct path
+### Phase 1 — Spec (human-gated, one sprint at a time)
+- `/kiro-discovery "idea"` — always start here
 - `/kiro-spec-requirements {feature}`
 - `/kiro-spec-design {feature}`
 - `/kiro-spec-tasks {feature}`
 
-### Phase 2 — Implementation
-- `/kiro-impl {feature}` — autonomous mode (subagent per task + reviewer)
-- `/kiro-impl {feature} [task numbers]` — manual mode for specific tasks
-- `/kiro-spec-status {feature}` — check progress anytime
+### Phase 2 — Linear Ticket Creation (before any coding)
+After `/kiro-spec-tasks` completes:
+- Create one Linear ticket per task in project `ai-enabled-sdlc`
+- Ticket title = task title from tasks.md
+- Ticket description = task details from tasks.md
+- All tickets start in `Todo` state
+
+### Phase 3 — Implementation (fully autonomous)
+- `/kiro-impl {feature}` — for each task:
+  - Pull ticket from Linear → mark as `In Progress`
+  - Write tests first (TDD)
+  - Implement code
+  - Run tests — must pass before moving on
+  - Mark Linear ticket as `Done`
+
+### Phase 4 — Ship
+After all tickets are marked Done:
+- Run `npx supabase db push` — apply migrations to production
+- Run `npx supabase gen types typescript --linked > lib/database.types.ts` — sync types
+- Create branch: `feature/<first-ticket-id>-<feature-name>`
+- Commit: `feat(<ticket-ids>): <feature description>`
+- Push to GitHub → PR opens automatically
+- Vercel generates preview URL
+- Add preview URL as comment on all Linear tickets
 
 ## Agent Rules
 - 3-phase approval: Requirements → Design → Tasks → Implementation
-- Human reviews each phase before proceeding; use `-y` only to fast-track intentionally
-- Act autonomously within scope — ask only when information is critically missing
-- If there is even a 1% chance a skill applies to the current task, invoke it
+- Human reviews each phase before proceeding
+- Act autonomously within scope — ask only when critically missing information
+- If there is even a 1% chance a skill applies, invoke it
 - All spec files written in English
 - Always check `.kiro/specs/` for active specs before starting new work
 
+## Spec-Driven Development Paths
+- Steering: `.kiro/steering/` — project-wide persistent rules
+- Specs: `.kiro/specs/` — per-feature specifications
+- Skills: `.claude/skills/kiro-*/SKILL.md`
+
 ## Built-in Sub-Skills
-- `kiro-review` — adversarial review run by reviewer subagents per task
+- `kiro-review` — adversarial review per task
 - `kiro-debug` — root-cause-first debug protocol
 - `kiro-verify-completion` — evidence gate before any completion claim
