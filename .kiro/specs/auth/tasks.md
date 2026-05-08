@@ -153,7 +153,7 @@
 
 - [ ] 7. Validation — E2E tests covering all auth and assignment scenarios
 
-- [ ] 7.1 Write E2E tests for all five user flows
+- [x] 7.1 Write E2E tests for all five user flows
   - **Registration flow**: a new user registers with email + password → automatic sign-in → task view renders; an unauthenticated back-navigation shows the login page
   - **Sign-in and sign-out flow**: correct credentials → task view; wrong password → error message visible; sign-out → redirect to login; session cleared (back button shows login, not task view)
   - **Task assignment flow**: create a task with an assignee selected → task is visible in the creator's session; simulate assignee session (or test via API) → task is also returned for the assignee
