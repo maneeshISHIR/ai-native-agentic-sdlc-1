@@ -189,6 +189,29 @@ describe('updateSession (lib/supabase/middleware.ts)', () => {
     expect(sessionCookie?.value).toBe('token-abc')
   })
 
+  it('forwards x-pathname header matching request.nextUrl.pathname on pass-through response', async () => {
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'user-123', email: 'test@example.com' } },
+      error: null,
+    })
+
+    const { updateSession } = await import('./middleware')
+    const request = makeRequest('/dashboard')
+    const response = await updateSession(request)
+
+    expect(response.headers.get('x-pathname')).toBe('/dashboard')
+  })
+
+  it('forwards x-pathname header on /login pass-through response (unauthenticated)', async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null })
+
+    const { updateSession } = await import('./middleware')
+    const request = makeRequest('/login')
+    const response = await updateSession(request)
+
+    expect(response.headers.get('x-pathname')).toBe('/login')
+  })
+
   it('cookie setAll() writes cookies to both request and response', async () => {
     mockGetUser.mockResolvedValueOnce({
       data: { user: { id: 'user-123', email: 'test@example.com' } },

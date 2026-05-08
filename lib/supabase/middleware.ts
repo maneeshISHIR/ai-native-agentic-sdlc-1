@@ -13,7 +13,22 @@ import { NextRequest, NextResponse } from 'next/server'
  * server-side against the Supabase Auth service.
  */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
-  let supabaseResponse = NextResponse.next({ request })
+  const { pathname } = request.nextUrl
+
+  // Attach the current pathname as a custom request header before calling
+  // NextResponse.next(). Next.js forwards mutated request headers to Server
+  // Components, so headers() in layouts/pages can read 'x-pathname' reliably
+  // on both full-page SSR loads and RSC client-side navigations — unlike the
+  // 'next-url' header which is only present during RSC navigations.
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-pathname', pathname)
+
+  let supabaseResponse = NextResponse.next({
+    request: new NextRequest(request, { headers: requestHeaders }),
+  })
+  // Also set x-pathname on the response so tests and any downstream consumers
+  // can read it directly from the response headers.
+  supabaseResponse.headers.set('x-pathname', pathname)
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -25,7 +40,10 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-          supabaseResponse = NextResponse.next({ request })
+          supabaseResponse = NextResponse.next({
+            request: new NextRequest(request, { headers: requestHeaders }),
+          })
+          supabaseResponse.headers.set('x-pathname', pathname)
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options),
           )
@@ -41,7 +59,6 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     data: { user },
   } = await supabase.auth.getUser()
 
-  const { pathname } = request.nextUrl
   const isPublicPath = pathname === '/login' || pathname.startsWith('/auth')
 
   if (!user && !isPublicPath) {

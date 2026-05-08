@@ -136,7 +136,7 @@
 
 - [ ] 6. Integration — Layout and page wiring
 
-- [ ] 6.1 Wire AppHeader into root layout with server-side session
+- [x] 6.1 Wire AppHeader into root layout with server-side session
   - Update `app/layout.tsx` to use `createServerClient()` to read the signed-in user server-side
   - Render `AppHeader` with `userEmail` when a session exists; skip AppHeader rendering on the `/login` route
   - Observable: authenticated users see the header with their email and sign-out button on all pages; the login page shows no header
