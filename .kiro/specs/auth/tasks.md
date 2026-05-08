@@ -52,7 +52,7 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4_
   - _Boundary: AuthForm component_
 
-- [ ] 3.2 Implement the login page
+- [x] 3.2 Implement the login page
   - Create `app/login/page.tsx` as a server component that renders `AuthForm`
   - Page is accessible to unauthenticated visitors (middleware excludes `/login` from redirect)
   - Observable: navigating to `/login` without a session renders the AuthForm with email and password fields
