@@ -59,7 +59,7 @@
   - _Requirements: 1.1, 1.2, 2.1, 4.1_
   - _Depends: 3.1_
 
-- [ ] 3.3 (P) Implement AppHeader component
+- [x] 3.3 (P) Implement AppHeader component
   - Create `components/AppHeader.tsx` as a `'use client'` component accepting `userEmail: string` prop
   - Render the signed-in user's email and a sign-out button; clicking sign-out calls `supabase.auth.signOut()` from `createBrowserClient()` then `router.push('/login')`
   - Write `components/AppHeader.test.tsx`: renders the user email prop; sign-out button triggers `signOut` and redirects to `/login`
