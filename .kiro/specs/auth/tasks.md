@@ -124,7 +124,7 @@
   - _Requirements: 5.5, 7.1, 7.2, 7.3, 7.5_
   - _Boundary: TaskItem component_
 
-- [ ] 5.3 Extend TaskList to fetch users and wire components
+- [x] 5.3 Extend TaskList to fetch users and wire components
   - Add `users: User[]` state to `TaskList`; fetch `GET /api/users` in parallel with `GET /api/tasks` on mount
   - Pass `users` as a prop to both `CreateTaskForm` and each `TaskItem`
   - Wire `onReassign` callback on `TaskItem` to re-fetch the task list after a successful reassignment, so tasks that are no longer visible to the signed-in user disappear immediately

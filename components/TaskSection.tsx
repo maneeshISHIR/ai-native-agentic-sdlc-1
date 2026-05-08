@@ -1,15 +1,17 @@
 'use client'
 
-import type { Task } from '@/lib/database.types'
+import type { Task, User } from '@/lib/database.types'
 import { TaskItem } from './TaskItem'
 
 interface TaskSectionProps {
   title: string
   tasks: Task[]
+  users?: User[]
   onComplete?: (id: string) => void
+  onReassign?: (id: string, assignedTo: string | null) => void
 }
 
-export function TaskSection({ title, tasks, onComplete }: TaskSectionProps): React.JSX.Element {
+export function TaskSection({ title, tasks, users = [], onComplete, onReassign }: TaskSectionProps): React.JSX.Element {
   return (
     <section className="mb-6">
       <h2 className="text-lg font-semibold mb-2">{title}</h2>
@@ -21,9 +23,11 @@ export function TaskSection({ title, tasks, onComplete }: TaskSectionProps): Rea
             <TaskItem
               key={task.id}
               task={task}
+              users={users}
               onComplete={
                 onComplete !== undefined ? () => onComplete(task.id) : undefined
               }
+              onReassign={onReassign}
             />
           ))}
         </ul>

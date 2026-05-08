@@ -21,8 +21,13 @@ function makeJsonResponse(body: unknown, status = 200): Response {
 
 describe('Home page', () => {
   beforeEach(() => {
-    // Default: GET /api/tasks returns empty list
-    vi.spyOn(global, 'fetch').mockResolvedValue(makeJsonResponse([]))
+    // Default: all fetches return a fresh empty-list response
+    // (must use mockImplementation, not mockResolvedValue, to avoid reusing
+    // the same Response instance across parallel fetches — Response bodies can
+    // only be consumed once)
+    vi.spyOn(global, 'fetch').mockImplementation(() =>
+      Promise.resolve(makeJsonResponse([]))
+    )
   })
 
   afterEach(() => {
@@ -30,10 +35,13 @@ describe('Home page', () => {
   })
 
   describe('renders both components', () => {
-    test('renders the Create Task form submit button', () => {
+    test('renders the Create Task form submit button', async () => {
       render(<Home />)
 
-      expect(screen.getByRole('button', { name: /create task/i })).toBeInTheDocument()
+      // CreateTaskForm is rendered inside TaskList after data loads
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /create task/i })).toBeInTheDocument()
+      })
     })
 
     test('renders the task list Todo section heading after data loads', async () => {
@@ -54,35 +62,47 @@ describe('Home page', () => {
   })
 
   describe('no auth gate', () => {
-    test('does not render a login button', () => {
+    test('does not render a login button', async () => {
       render(<Home />)
+
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: /todo/i })).toBeInTheDocument()
+      })
 
       expect(screen.queryByRole('button', { name: /log ?in/i })).not.toBeInTheDocument()
     })
 
-    test('does not render a sign-in prompt', () => {
+    test('does not render a sign-in prompt', async () => {
       render(<Home />)
+
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: /todo/i })).toBeInTheDocument()
+      })
 
       expect(screen.queryByText(/sign in/i)).not.toBeInTheDocument()
     })
   })
 
-  describe('refreshKey wiring — task creation triggers TaskList re-fetch', () => {
+  describe('task creation triggers TaskList re-fetch', () => {
     test('task created via the form appears in the Todo section after re-fetch', async () => {
-      // Set up the full fetch sequence:
+      // Fetch sequence:
       //   1. GET /api/tasks (initial mount) → []
-      //   2. POST /api/tasks (form submit) → 201 todoTask
-      //   3. GET /api/tasks (re-fetch after onTaskCreated) → [todoTask]
+      //   2. GET /api/users (initial mount) → []
+      //   3. POST /api/tasks (form submit) → 201 todoTask
+      //   4. GET /api/tasks (re-fetch after onTaskCreated) → [todoTask]
+      //   5. GET /api/users (re-fetch) → []
       vi.mocked(global.fetch)
-        .mockResolvedValueOnce(makeJsonResponse([]))                        // 1
-        .mockResolvedValueOnce(makeJsonResponse(todoTask, 201))             // 2
-        .mockResolvedValueOnce(makeJsonResponse([todoTask]))                // 3
+        .mockResolvedValueOnce(makeJsonResponse([]))        // GET /api/tasks (mount)
+        .mockResolvedValueOnce(makeJsonResponse([]))        // GET /api/users (mount)
+        .mockResolvedValueOnce(makeJsonResponse(todoTask, 201))  // POST /api/tasks
+        .mockResolvedValueOnce(makeJsonResponse([todoTask])) // GET /api/tasks (re-fetch)
+        .mockResolvedValueOnce(makeJsonResponse([]))        // GET /api/users (re-fetch)
 
       render(<Home />)
 
-      // Wait for the initial fetch to settle (sections appear)
+      // Wait for the initial fetch to settle (form + sections appear)
       await waitFor(() => {
-        expect(screen.getByRole('heading', { name: /todo/i })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /create task/i })).toBeInTheDocument()
       })
 
       // Type a title and submit the form

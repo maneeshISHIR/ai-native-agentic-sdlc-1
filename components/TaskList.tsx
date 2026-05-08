@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import type { Task } from '@/lib/database.types'
+import type { Task, User } from '@/lib/database.types'
 import { TaskSection } from './TaskSection'
+import { CreateTaskForm } from './CreateTaskForm'
 
 interface TaskListState {
   tasks: Task[]
+  users: User[]
   loading: boolean
   error: string | null
 }
@@ -18,6 +20,7 @@ interface TaskListProps {
 export function TaskList({ refreshKey = 0 }: TaskListProps): React.JSX.Element {
   const [state, setState] = useState<TaskListState>({
     tasks: [],
+    users: [],
     loading: true,
     error: null,
   })
@@ -25,60 +28,72 @@ export function TaskList({ refreshKey = 0 }: TaskListProps): React.JSX.Element {
   useEffect(() => {
     let cancelled = false
 
-    async function fetchTasks(): Promise<void> {
+    async function fetchData(): Promise<void> {
       setState((prev) => ({ ...prev, loading: true, error: null }))
 
       try {
-        const response = await fetch('/api/tasks')
+        const [tasksResponse, usersResponse] = await Promise.all([
+          fetch('/api/tasks'),
+          fetch('/api/users'),
+        ])
 
-        if (!response.ok) {
+        if (!tasksResponse.ok) {
           if (!cancelled) {
-            setState({ tasks: [], loading: false, error: 'Failed to load tasks. Please refresh.' })
+            setState({ tasks: [], users: [], loading: false, error: 'Failed to load tasks. Please refresh.' })
           }
           return
         }
 
-        const tasks = (await response.json()) as Task[]
+        const tasks = (await tasksResponse.json()) as Task[]
+        const users: User[] = usersResponse.ok ? ((await usersResponse.json()) as User[]) : []
 
         if (!cancelled) {
-          setState({ tasks, loading: false, error: null })
+          setState({ tasks, users, loading: false, error: null })
         }
       } catch {
         if (!cancelled) {
-          setState({ tasks: [], loading: false, error: 'Failed to load tasks. Please refresh.' })
+          setState({ tasks: [], users: [], loading: false, error: 'Failed to load tasks. Please refresh.' })
         }
       }
     }
 
-    void fetchTasks()
+    void fetchData()
 
     return () => {
       cancelled = true
     }
   }, [refreshKey])
 
-  function handleTaskCompleted(): void {
+  function refetchTasks(): void {
     setState((prev) => ({ ...prev, loading: true, error: null }))
 
-    fetch('/api/tasks')
-      .then((response) => {
-        if (!response.ok) {
-          setState({ tasks: [], loading: false, error: 'Failed to load tasks. Please refresh.' })
+    Promise.all([
+      fetch('/api/tasks'),
+      fetch('/api/users'),
+    ])
+      .then(async ([tasksResponse, usersResponse]) => {
+        if (!tasksResponse.ok) {
+          setState({ tasks: [], users: [], loading: false, error: 'Failed to load tasks. Please refresh.' })
           return
         }
-        return response.json() as Promise<Task[]>
-      })
-      .then((tasks) => {
-        if (tasks !== undefined) {
-          setState({ tasks, loading: false, error: null })
-        }
+        const tasks = (await tasksResponse.json()) as Task[]
+        const users: User[] = usersResponse.ok ? ((await usersResponse.json()) as User[]) : []
+        setState({ tasks, users, loading: false, error: null })
       })
       .catch(() => {
-        setState({ tasks: [], loading: false, error: 'Failed to load tasks. Please refresh.' })
+        setState({ tasks: [], users: [], loading: false, error: 'Failed to load tasks. Please refresh.' })
       })
   }
 
-  const { tasks, loading, error } = state
+  function handleTaskCompleted(): void {
+    refetchTasks()
+  }
+
+  function handleReassign(_id: string, _assignedTo: string | null): void {
+    refetchTasks()
+  }
+
+  const { tasks, users, loading, error } = state
 
   if (loading) {
     return (
@@ -101,14 +116,18 @@ export function TaskList({ refreshKey = 0 }: TaskListProps): React.JSX.Element {
 
   return (
     <div>
+      <CreateTaskForm onTaskCreated={handleTaskCompleted} users={users} />
       <TaskSection
         title="Todo"
         tasks={todoTasks}
+        users={users}
         onComplete={handleTaskCompleted}
+        onReassign={handleReassign}
       />
       <TaskSection
         title="Done"
         tasks={doneTasks}
+        users={users}
       />
     </div>
   )

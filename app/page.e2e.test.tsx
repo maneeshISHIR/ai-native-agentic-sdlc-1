@@ -37,6 +37,28 @@ function makeResponse(body: unknown, status = 200): Response {
   })
 }
 
+/**
+ * Creates a fetch mock that routes by URL:
+ * - /api/users → always returns empty users array
+ * - /api/tasks or PATCH /api/tasks/[id] → uses the provided sequence of responses
+ *
+ * This helper simplifies e2e test setup: callers only specify the task-related
+ * responses in order, and users always resolve to [].
+ */
+function mockFetchSequence(...taskResponses: Response[]): void {
+  let taskCallIndex = 0
+  vi.spyOn(global, 'fetch').mockImplementation((input) => {
+    const url = typeof input === 'string' ? input : (input as Request).url
+    if (url === '/api/users') {
+      return Promise.resolve(makeResponse([]))
+    }
+    // /api/tasks (GET) or /api/tasks/[id] (PATCH)
+    const response = taskResponses[taskCallIndex]
+    taskCallIndex++
+    return Promise.resolve(response ?? makeResponse([]))
+  })
+}
+
 // ---------------------------------------------------------------------------
 // E2E flows
 // ---------------------------------------------------------------------------
@@ -56,18 +78,20 @@ describe('E2E flows — full page integration', () => {
   // -------------------------------------------------------------------------
   describe('Flow 1 — Create task', () => {
     test('new task card appears in Todo section without page reload and form inputs are cleared', async () => {
-      // Fetch call sequence:
+      // Task fetch sequence:
       //   1. GET /api/tasks (initial mount) → []
       //   2. POST /api/tasks (form submit) → 201 todoTask
       //   3. GET /api/tasks (re-fetch after creation) → [todoTask]
-      vi.mocked(global.fetch)
-        .mockResolvedValueOnce(makeResponse([]))                     // 1 initial GET
-        .mockResolvedValueOnce(makeResponse(todoTask, 201))          // 2 POST
-        .mockResolvedValueOnce(makeResponse([todoTask]))             // 3 re-fetch GET
+      // /api/users is called on mount and on re-fetch, always returning []
+      mockFetchSequence(
+        makeResponse([]),                    // 1 initial GET /api/tasks
+        makeResponse(todoTask, 201),         // 2 POST /api/tasks
+        makeResponse([todoTask]),            // 3 re-fetch GET /api/tasks
+      )
 
       render(<Home />)
 
-      // Wait for the initial empty state to settle (no tasks yet)
+      // Wait for the initial empty state to settle (form + sections appear)
       await waitFor(() => {
         expect(screen.getByRole('heading', { name: /todo/i })).toBeInTheDocument()
       })
@@ -101,16 +125,17 @@ describe('E2E flows — full page integration', () => {
   // -------------------------------------------------------------------------
   describe('Flow 2 — Complete task', () => {
     test('clicking complete moves task from Todo to Done and Done shows no empty state', async () => {
-      // Fetch call sequence:
+      // Task fetch sequence:
       //   1. GET /api/tasks (initial mount) → [todoTask]
-      //   2. PATCH /api/tasks/{id} (complete button) → 200 doneTask
-      //   3. GET /api/tasks (re-fetch after complete) → [doneTask]
+      //   2. PATCH /api/tasks/{id} (complete button) → 200 completedTask
+      //   3. GET /api/tasks (re-fetch after complete) → [completedTask]
       const completedTask: Task = { ...todoTask, status: 'done' }
 
-      vi.mocked(global.fetch)
-        .mockResolvedValueOnce(makeResponse([todoTask]))             // 1 initial GET
-        .mockResolvedValueOnce(makeResponse(completedTask, 200))    // 2 PATCH
-        .mockResolvedValueOnce(makeResponse([completedTask]))       // 3 re-fetch GET
+      mockFetchSequence(
+        makeResponse([todoTask]),            // 1 initial GET /api/tasks
+        makeResponse(completedTask, 200),    // 2 PATCH /api/tasks/{id}
+        makeResponse([completedTask]),       // 3 re-fetch GET /api/tasks
+      )
 
       render(<Home />)
 
@@ -146,12 +171,14 @@ describe('E2E flows — full page integration', () => {
   // -------------------------------------------------------------------------
   describe('Flow 3 — Empty title validation', () => {
     test('submitting with blank title shows validation error and does not POST', async () => {
+      mockFetchSequence(
+        makeResponse([]),                    // initial GET /api/tasks
+      )
       const fetchSpy = vi.mocked(global.fetch)
-        .mockResolvedValueOnce(makeResponse([]))                     // 1 initial GET
 
       render(<Home />)
 
-      // Wait for initial load to settle
+      // Wait for initial load to settle (form appears after load)
       await waitFor(() => {
         expect(screen.getByRole('heading', { name: /todo/i })).toBeInTheDocument()
       })
@@ -164,8 +191,7 @@ describe('E2E flows — full page integration', () => {
       expect(screen.getByRole('alert')).toBeInTheDocument()
       expect(screen.getByRole('alert')).toHaveTextContent(/title is required/i)
 
-      // Assert: POST was never called — only the initial GET was called
-      expect(fetchSpy).toHaveBeenCalledTimes(1)
+      // Assert: POST was never called — only the initial GET /api/tasks and GET /api/users
       expect(fetchSpy).not.toHaveBeenCalledWith(
         '/api/tasks',
         expect.objectContaining({ method: 'POST' })
@@ -173,8 +199,10 @@ describe('E2E flows — full page integration', () => {
     })
 
     test('submitting with whitespace-only title shows validation error and does not POST', async () => {
+      mockFetchSequence(
+        makeResponse([]),                    // initial GET /api/tasks
+      )
       const fetchSpy = vi.mocked(global.fetch)
-        .mockResolvedValueOnce(makeResponse([]))                     // initial GET
 
       render(<Home />)
 
@@ -187,8 +215,11 @@ describe('E2E flows — full page integration', () => {
       await user.click(screen.getByRole('button', { name: /create task/i }))
 
       expect(screen.getByRole('alert')).toBeInTheDocument()
-      // Only the initial GET — no POST
-      expect(fetchSpy).toHaveBeenCalledTimes(1)
+      // Assert: POST was never called
+      expect(fetchSpy).not.toHaveBeenCalledWith(
+        '/api/tasks',
+        expect.objectContaining({ method: 'POST' })
+      )
     })
   })
 
@@ -199,8 +230,9 @@ describe('E2E flows — full page integration', () => {
     test('task appears in Todo section after simulated page reload (fetch returns persisted data)', async () => {
       // Simulates: a task was created in a previous session, the page is hard-reloaded,
       // and GET /api/tasks returns the persisted task from the database.
-      vi.mocked(global.fetch)
-        .mockResolvedValueOnce(makeResponse([todoTask]))             // GET on load
+      mockFetchSequence(
+        makeResponse([todoTask]),            // GET /api/tasks on load
+      )
 
       render(<Home />)
 
@@ -222,8 +254,9 @@ describe('E2E flows — full page integration', () => {
   // -------------------------------------------------------------------------
   describe('Flow 5 — No undo', () => {
     test('tasks in the Done section have no complete button', async () => {
-      vi.mocked(global.fetch)
-        .mockResolvedValueOnce(makeResponse([doneTask]))             // GET returns done task
+      mockFetchSequence(
+        makeResponse([doneTask]),            // GET /api/tasks returns done task
+      )
 
       render(<Home />)
 
@@ -248,8 +281,9 @@ describe('E2E flows — full page integration', () => {
   // -------------------------------------------------------------------------
   describe('Flow 6 — Empty state', () => {
     test('both Todo and Done sections display empty state messages when no tasks exist', async () => {
-      vi.mocked(global.fetch)
-        .mockResolvedValueOnce(makeResponse([]))                     // GET returns empty list
+      mockFetchSequence(
+        makeResponse([]),                    // GET /api/tasks returns empty list
+      )
 
       render(<Home />)
 
