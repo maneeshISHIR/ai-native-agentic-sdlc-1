@@ -114,7 +114,7 @@
   - _Requirements: 6.1, 6.2_
   - _Boundary: CreateTaskForm component_
 
-- [ ] 5.2 (P) Extend TaskItem with assignee display and reassignment control
+- [x] 5.2 (P) Extend TaskItem with assignee display and reassignment control
   - Add `users: User[]` and `onReassign?: (id: string, assignedTo: string | null) => void` props to `TaskItem`
   - Display the assignee's email next to the task title when `task.assigned_to` is set; display "Unassigned" when it is null
   - Add a reassign `<select>` pre-filled with the current assignee (or "Unassigned"); on change, call `PATCH /api/tasks/[id]` with `{ assigned_to: selectedValue | null }` then call `onReassign`
