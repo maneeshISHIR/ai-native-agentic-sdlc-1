@@ -14,6 +14,9 @@ const todoTask: Task = {
   description: 'Cover the happy path and edge cases',
   status: 'todo',
   created_at: '2026-05-08T10:00:00Z',
+  created_by: null,
+  assigned_to: null,
+  updated_at: '2026-05-08T10:00:00Z',
 }
 
 const doneTask: Task = {
@@ -22,6 +25,9 @@ const doneTask: Task = {
   description: null,
   status: 'done',
   created_at: '2026-05-07T09:00:00Z',
+  created_by: null,
+  assigned_to: null,
+  updated_at: '2026-05-07T09:00:00Z',
 }
 
 function makeResponse(body: unknown, status = 200): Response {

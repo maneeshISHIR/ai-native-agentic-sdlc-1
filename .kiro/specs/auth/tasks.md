@@ -30,7 +30,7 @@
   - RLS UPDATE policy for `authenticated` role: same USING and WITH CHECK condition as SELECT
   - Observable: `npx supabase db reset` completes without errors; Sprint 1 task rows remain with `created_by = NULL` and `assigned_to = NULL`
 
-- [ ] 2.2 Apply migration locally and update TypeScript types
+- [x] 2.2 Apply migration locally and update TypeScript types
   - Run `npx supabase db reset` to apply the migration to the local Supabase instance
   - Run `npx supabase gen types typescript --linked > lib/database.types.ts` to regenerate types from the updated schema
   - Verify the generated `Task` type includes `created_by: string | null`, `assigned_to: string | null`, and `updated_at: string`

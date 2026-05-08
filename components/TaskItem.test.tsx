@@ -9,6 +9,9 @@ const mockTask: Task = {
   description: null,
   status: 'todo',
   created_at: '2026-01-01T00:00:00Z',
+  created_by: null,
+  assigned_to: null,
+  updated_at: '2026-01-01T00:00:00Z',
 }
 
 const mockTaskWithDescription: Task = {
@@ -17,6 +20,9 @@ const mockTaskWithDescription: Task = {
   description: 'This is a description of what needs to be done',
   status: 'todo',
   created_at: '2026-01-02T00:00:00Z',
+  created_by: null,
+  assigned_to: null,
+  updated_at: '2026-01-02T00:00:00Z',
 }
 
 describe('TaskItem', () => {

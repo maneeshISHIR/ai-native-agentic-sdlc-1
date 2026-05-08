@@ -47,6 +47,9 @@ describe('PATCH /api/tasks/[id]', () => {
       description: null,
       status: 'done',
       created_at: '2026-05-08T10:00:00Z',
+      created_by: null,
+      assigned_to: null,
+      updated_at: '2026-05-08T10:00:00Z',
     };
     const chain = buildPatchChain({ data: updatedTask, error: null });
     mockSupabase.schema.mockReturnValue(chain);
@@ -113,6 +116,9 @@ describe('PATCH /api/tasks/[id]', () => {
       description: null,
       status: 'done',
       created_at: '2026-05-08T10:00:00Z',
+      created_by: null,
+      assigned_to: null,
+      updated_at: '2026-05-08T10:00:00Z',
     };
     const chain = buildPatchChain({ data: updatedTask, error: null }) as {
       from: ReturnType<typeof vi.fn>;
@@ -145,6 +151,9 @@ describe('PATCH /api/tasks/[id]', () => {
       description: null,
       status: 'done',
       created_at: '2026-05-08T10:00:00Z',
+      created_by: null,
+      assigned_to: null,
+      updated_at: '2026-05-08T10:00:00Z',
     };
     const chain = buildPatchChain({ data: updatedTask, error: null }) as {
       from: ReturnType<typeof vi.fn>;

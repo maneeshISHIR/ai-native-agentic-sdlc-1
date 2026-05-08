@@ -49,8 +49,8 @@ describe('GET /api/tasks', () => {
 
   it('returns 200 with tasks ordered by created_at DESC', async () => {
     const tasks: Task[] = [
-      { id: '2', title: 'Newer task', description: null, status: 'todo', created_at: '2026-05-08T10:00:00Z' },
-      { id: '1', title: 'Older task', description: null, status: 'todo', created_at: '2026-05-08T09:00:00Z' },
+      { id: '2', title: 'Newer task', description: null, status: 'todo', created_at: '2026-05-08T10:00:00Z', created_by: null, assigned_to: null, updated_at: '2026-05-08T10:00:00Z' },
+      { id: '1', title: 'Older task', description: null, status: 'todo', created_at: '2026-05-08T09:00:00Z', created_by: null, assigned_to: null, updated_at: '2026-05-08T09:00:00Z' },
     ];
     const chain = buildChain({ data: tasks, error: null });
     mockSupabase.schema.mockReturnValue(chain);
@@ -104,6 +104,9 @@ describe('POST /api/tasks', () => {
       description: null,
       status: 'todo',
       created_at: '2026-05-08T10:00:00Z',
+      created_by: null,
+      assigned_to: null,
+      updated_at: '2026-05-08T10:00:00Z',
     };
     const chain = buildChain({ data: createdTask, error: null });
     mockSupabase.schema.mockReturnValue(chain);
@@ -129,6 +132,9 @@ describe('POST /api/tasks', () => {
       description: null,
       status: 'todo',
       created_at: '2026-05-08T10:00:00Z',
+      created_by: null,
+      assigned_to: null,
+      updated_at: '2026-05-08T10:00:00Z',
     };
     const chain = buildChain({ data: createdTask, error: null }) as {
       from: ReturnType<typeof vi.fn>;
@@ -158,6 +164,9 @@ describe('POST /api/tasks', () => {
       description: 'Some details here',
       status: 'todo',
       created_at: '2026-05-08T10:00:00Z',
+      created_by: null,
+      assigned_to: null,
+      updated_at: '2026-05-08T10:00:00Z',
     };
     const chain = buildChain({ data: createdTask, error: null });
     mockSupabase.schema.mockReturnValue(chain);
