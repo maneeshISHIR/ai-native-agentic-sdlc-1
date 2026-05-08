@@ -92,7 +92,7 @@
   - _Requirements: 4.3, 5.1, 5.2, 5.3, 5.4, 6.2, 6.3, 6.4_
   - _Boundary: API tasks route_
 
-- [ ] 4.3 (P) Update PATCH /api/tasks/[id] for authentication and assigned_to support
+- [x] 4.3 (P) Update PATCH /api/tasks/[id] for authentication and assigned_to support
   - Update `app/api/tasks/[id]/route.ts` to use `createServerClient()`
   - Add auth check: return 401 if no session — independent from middleware
   - Extend accepted body to a discriminated union: `{ status: 'done' } | { assigned_to: string | null }`; detect which branch by checking which field is present; reject a body containing neither or both
