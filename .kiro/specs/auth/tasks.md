@@ -21,7 +21,7 @@
 
 - [ ] 2. Foundation — Database migration and TypeScript types
 
-- [ ] 2.1 Write migration adding auth columns, indexes, and RLS policies to taskmanager.tasks
+- [x] 2.1 Write migration adding auth columns, indexes, and RLS policies to taskmanager.tasks
   - Create `supabase/migrations/20260508000001_add_auth_fields_to_tasks.sql`
   - Add `created_by UUID REFERENCES auth.users(id)` (nullable — NULL means Sprint 1 legacy task) and `assigned_to UUID REFERENCES auth.users(id)` (nullable) and `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()` to `taskmanager.tasks`
   - Create indexes: `tasks_created_by_idx ON taskmanager.tasks(created_by)` and `tasks_assigned_to_idx ON taskmanager.tasks(assigned_to)`
