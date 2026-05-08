@@ -10,7 +10,7 @@
   - Refactor `lib/supabase.ts` to re-export `createAdminClient` from `lib/supabase/admin.ts` so existing Sprint 1 imports remain valid without modification
   - Observable: all four files compile under TypeScript strict mode; `import { createBrowserClient } from '@/lib/supabase/client'`, `import { createServerClient } from '@/lib/supabase/server'`, and `import { createAdminClient } from '@/lib/supabase/admin'` each resolve without errors
 
-- [ ] 1.2 Implement Next.js middleware for session refresh and route protection
+- [x] 1.2 Implement Next.js middleware for session refresh and route protection
   - Create `lib/supabase/middleware.ts` exporting `updateSession(request: NextRequest)` that calls `supabase.auth.getUser()` — never `getSession()` — to validate the JWT server-side
   - If no authenticated user and the request path is not `/login` or starting with `/auth`, redirect to `/login` with a 302; this is the sole mechanism for page-route protection — API routes independently return 401 (see Tasks 4.1–4.3)
   - Refresh session cookies in the response on every request; set `Cache-Control: private, no-store` on every response
