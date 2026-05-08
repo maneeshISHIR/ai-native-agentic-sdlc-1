@@ -41,7 +41,7 @@
 
 - [ ] 3. Core — Authentication UI
 
-- [ ] 3.1 (P) Implement AuthForm component with sign-in and register modes
+- [x] 3.1 (P) Implement AuthForm component with sign-in and register modes
   - Create `components/AuthForm.tsx` as a `'use client'` component with `mode: 'signin' | 'register'` state toggling between modes
   - Render email and password fields; client-side validation blocks submission for empty fields or passwords under 8 characters with per-field error messages; toggling mode clears all fields and errors
   - Sign-in mode calls `supabase.auth.signInWithPassword`; register mode calls `supabase.auth.signUp`; both use `createBrowserClient()` from `lib/supabase/client.ts` — never the server or admin client
