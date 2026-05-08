@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
 
@@ -48,11 +48,11 @@ describe('Migration 2.1: add_auth_fields_to_tasks', () => {
     })
 
     it('creates tasks_created_by_idx on taskmanager.tasks(created_by)', () => {
-      expect(sql).toMatch(/CREATE\s+INDEX.*tasks_created_by_idx.*ON\s+taskmanager\.tasks\s*\(\s*created_by\s*\)/is)
+      expect(sql).toMatch(/CREATE\s+INDEX.*tasks_created_by_idx.*ON\s+taskmanager\.tasks\s*\(\s*created_by\s*\)/i)
     })
 
     it('creates tasks_assigned_to_idx on taskmanager.tasks(assigned_to)', () => {
-      expect(sql).toMatch(/CREATE\s+INDEX.*tasks_assigned_to_idx.*ON\s+taskmanager\.tasks\s*\(\s*assigned_to\s*\)/is)
+      expect(sql).toMatch(/CREATE\s+INDEX.*tasks_assigned_to_idx.*ON\s+taskmanager\.tasks\s*\(\s*assigned_to\s*\)/i)
     })
   })
 

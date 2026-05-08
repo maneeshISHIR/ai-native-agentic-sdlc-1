@@ -143,7 +143,7 @@
   - _Requirements: 3.2, 3.4_
   - _Depends: 3.3_
 
-- [ ] 6.2 Verify root page works correctly under auth
+- [x] 6.2 Verify root page works correctly under auth
   - Confirm `app/page.tsx` serves authenticated users (middleware handles redirect; no auth logic needed in the page component itself)
   - Verify `TaskList` is rendered correctly and receives no server-side user prop — it fetches its own data
   - Run the full test suite (`npm test`) and confirm all Sprint 1 and Sprint 2 tests pass
